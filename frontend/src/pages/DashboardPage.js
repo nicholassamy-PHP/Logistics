@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { formatCurrency, formatNumber } from '../utils/formatters';
+import { fleetAPI, financialAPI, crmAPI, aiAPI } from '../utils/api';
 
-// Demo data for standalone use
+// Fallback demo data
 const demoStats = {
   vehicles: { total: 48, in_transit: 22, available: 18, maintenance: 5, at_border: 3 },
   drivers: { total: 52, on_trip: 24, available: 28 },
@@ -36,11 +37,23 @@ const demoTrend = [
 ];
 
 export default function DashboardPage() {
-  const [stats] = useState(demoStats);
-  const [financial] = useState(demoFinancial);
-  const [crm] = useState(demoCRM);
-  const [insights] = useState(demoInsights);
-  const [trend] = useState(demoTrend);
+  const [stats, setStats] = useState(demoStats);
+  const [financial, setFinancial] = useState(demoFinancial);
+  const [crm, setCrm] = useState(demoCRM);
+  const [insights, setInsights] = useState(demoInsights);
+  const [trend, setTrend] = useState(demoTrend);
+
+  useEffect(() => {
+    fleetAPI.dashboardStats().then(setStats).catch(() => {});
+    financialAPI.summary('month').then(setFinancial).catch(() => {});
+    crmAPI.pipelineDashboard().then(setCrm).catch(() => {});
+    aiAPI.insights().then(data => {
+      if (data.insights && data.insights.length > 0) setInsights(data.insights);
+    }).catch(() => {});
+    financialAPI.monthlyTrend(6).then(data => {
+      if (Array.isArray(data) && data.length > 0) setTrend(data);
+    }).catch(() => {});
+  }, []);
 
   const maxRevenue = Math.max(...trend.map(t => t.revenue));
 

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { getStatusColor, formatCurrency } from '../utils/formatters';
+import { fleetAPI } from '../utils/api';
 
 const demoDrivers = [
   { id: 1, employee_id: 'DRV-001', first_name: 'Carlos', last_name: 'Mendoza', nationality: 'MX', license_class: 'Federal', hazmat_endorsement: true, daily_rate: 180, per_diem_rate: 50, home_base: 'Monterrey', status: 'available', phone: '+52-81-1234-5678', fast_card: 'FAST-001', total_hours_this_week: 32 },
@@ -10,13 +11,35 @@ const demoDrivers = [
 ];
 
 export default function DriversPage() {
+  const [drivers, setDrivers] = useState(demoDrivers);
   const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ first_name: '', last_name: '', nationality: 'MX', license_class: '', license_number: '', daily_rate: '', per_diem_rate: '', home_base: '' });
+
+  useEffect(() => {
+    fleetAPI.getDrivers().then(data => {
+      if (Array.isArray(data) && data.length > 0) setDrivers(data);
+    }).catch(() => {});
+  }, []);
+
+  const handleSave = async () => {
+    try {
+      const payload = { ...form };
+      if (payload.daily_rate) payload.daily_rate = parseFloat(payload.daily_rate);
+      if (payload.per_diem_rate) payload.per_diem_rate = parseFloat(payload.per_diem_rate);
+      const newDriver = await fleetAPI.createDriver(payload);
+      setDrivers(prev => [...prev, newDriver]);
+      setShowForm(false);
+      setForm({ first_name: '', last_name: '', nationality: 'MX', license_class: '', license_number: '', daily_rate: '', per_diem_rate: '', home_base: '' });
+    } catch (err) {
+      alert('Error creating driver: ' + err.message);
+    }
+  };
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <h3 style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-          {demoDrivers.length} drivers | {demoDrivers.filter(d => d.status === 'available').length} available
+          {drivers.length} drivers | {drivers.filter(d => d.status === 'available').length} available
         </h3>
         <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>+ Add Driver</button>
       </div>
@@ -25,17 +48,17 @@ export default function DriversPage() {
         <div className="card" style={{ marginBottom: '20px' }}>
           <div className="card-title" style={{ marginBottom: '16px' }}>Register New Driver</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '12px' }}>
-            <div className="form-group"><label>First Name</label><input className="form-input" /></div>
-            <div className="form-group"><label>Last Name</label><input className="form-input" /></div>
-            <div className="form-group"><label>Nationality</label><select className="form-select"><option>MX</option><option>US</option><option>CA</option></select></div>
-            <div className="form-group"><label>License Class</label><input className="form-input" placeholder="CDL-A / Federal" /></div>
-            <div className="form-group"><label>License Number</label><input className="form-input" /></div>
-            <div className="form-group"><label>Daily Rate (USD)</label><input className="form-input" type="number" /></div>
-            <div className="form-group"><label>Per Diem (USD)</label><input className="form-input" type="number" /></div>
-            <div className="form-group"><label>Home Base</label><input className="form-input" placeholder="City, State" /></div>
+            <div className="form-group"><label>First Name</label><input className="form-input" value={form.first_name} onChange={e => setForm({...form, first_name: e.target.value})} /></div>
+            <div className="form-group"><label>Last Name</label><input className="form-input" value={form.last_name} onChange={e => setForm({...form, last_name: e.target.value})} /></div>
+            <div className="form-group"><label>Nationality</label><select className="form-select" value={form.nationality} onChange={e => setForm({...form, nationality: e.target.value})}><option>MX</option><option>US</option><option>CA</option></select></div>
+            <div className="form-group"><label>License Class</label><input className="form-input" placeholder="CDL-A / Federal" value={form.license_class} onChange={e => setForm({...form, license_class: e.target.value})} /></div>
+            <div className="form-group"><label>License Number</label><input className="form-input" value={form.license_number} onChange={e => setForm({...form, license_number: e.target.value})} /></div>
+            <div className="form-group"><label>Daily Rate (USD)</label><input className="form-input" type="number" value={form.daily_rate} onChange={e => setForm({...form, daily_rate: e.target.value})} /></div>
+            <div className="form-group"><label>Per Diem (USD)</label><input className="form-input" type="number" value={form.per_diem_rate} onChange={e => setForm({...form, per_diem_rate: e.target.value})} /></div>
+            <div className="form-group"><label>Home Base</label><input className="form-input" placeholder="City, State" value={form.home_base} onChange={e => setForm({...form, home_base: e.target.value})} /></div>
           </div>
           <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-            <button className="btn btn-primary">Save Driver</button>
+            <button className="btn btn-primary" onClick={handleSave}>Save Driver</button>
             <button className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancel</button>
           </div>
         </div>
@@ -58,18 +81,18 @@ export default function DriversPage() {
               </tr>
             </thead>
             <tbody>
-              {demoDrivers.map((d) => {
-                const hosWarning = d.total_hours_this_week > 55;
+              {drivers.map((d) => {
+                const hosWarning = (d.total_hours_this_week || 0) > 55;
                 return (
                   <tr key={d.id}>
                     <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{d.employee_id}</td>
                     <td>{d.first_name} {d.last_name}</td>
                     <td>{d.nationality}</td>
                     <td>{d.license_class}</td>
-                    <td><span className={`badge ${getStatusColor(d.status)}`}>{d.status.replace(/_/g, ' ')}</span></td>
+                    <td><span className={`badge ${getStatusColor(d.status)}`}>{(d.status || '').replace(/_/g, ' ')}</span></td>
                     <td>{d.home_base}</td>
                     <td style={{ color: hosWarning ? 'var(--accent-red)' : 'var(--text-secondary)', fontWeight: hosWarning ? 600 : 400 }}>
-                      {d.total_hours_this_week}h / 60h
+                      {d.total_hours_this_week || 0}h / 60h
                       {hosWarning && <span style={{ fontSize: '10px', color: 'var(--accent-red)', marginLeft: '4px' }}>HOS!</span>}
                     </td>
                     <td>

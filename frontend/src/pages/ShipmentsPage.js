@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatCurrency, getStatusColor, formatDate } from '../utils/formatters';
+import { servicesAPI } from '../utils/api';
 
 const demoShipments = [
   { id: 1, order_number: 'SHP-2025-001', client: 'AutoParts MX', service: 'Full Truckload', origin: 'Monterrey, NL, MX', destination: 'Dallas, TX, US', status: 'in_transit', total_charge: 4500, total_weight_kg: 18000, border: 'Laredo', pickup_date: '2025-12-18', delivery_date: '2025-12-19', is_hazmat: false, is_oversize: false },
@@ -21,9 +22,16 @@ const borderCrossings = [
 ];
 
 export default function ShipmentsPage() {
+  const [shipments, setShipments] = useState(demoShipments);
   const [filter, setFilter] = useState('all');
 
-  const filtered = filter === 'all' ? demoShipments : demoShipments.filter(s => s.status === filter);
+  useEffect(() => {
+    servicesAPI.getShipments().then(data => {
+      if (Array.isArray(data) && data.length > 0) setShipments(data);
+    }).catch(() => {});
+  }, []);
+
+  const filtered = filter === 'all' ? shipments : shipments.filter(s => s.status === filter);
 
   return (
     <div>
@@ -32,23 +40,23 @@ export default function ShipmentsPage() {
           <div className="stat-icon blue">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
           </div>
-          <div className="stat-info"><h3>{demoShipments.length}</h3><p>Total Orders</p></div>
+          <div className="stat-info"><h3>{shipments.length}</h3><p>Total Orders</p></div>
         </div>
         <div className="stat-card">
           <div className="stat-icon cyan">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49"/></svg>
           </div>
-          <div className="stat-info"><h3>{demoShipments.filter(s => s.status === 'in_transit').length}</h3><p>In Transit</p></div>
+          <div className="stat-info"><h3>{shipments.filter(s => s.status === 'in_transit').length}</h3><p>In Transit</p></div>
         </div>
         <div className="stat-card">
           <div className="stat-icon yellow">!</div>
-          <div className="stat-info"><h3>{demoShipments.filter(s => s.status === 'at_customs').length}</h3><p>At Customs</p></div>
+          <div className="stat-info"><h3>{shipments.filter(s => s.status === 'at_customs').length}</h3><p>At Customs</p></div>
         </div>
         <div className="stat-card">
           <div className="stat-icon green">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <div className="stat-info"><h3>{formatCurrency(demoShipments.reduce((s, sh) => s + sh.total_charge, 0))}</h3><p>Total Revenue</p></div>
+          <div className="stat-info"><h3>{formatCurrency(shipments.reduce((s, sh) => s + (sh.total_charge || 0), 0))}</h3><p>Total Revenue</p></div>
         </div>
       </div>
 
@@ -91,8 +99,8 @@ export default function ShipmentsPage() {
                     <div style={{ fontSize: '11px', color: 'var(--accent-cyan)' }}>-&gt; {s.destination}</div>
                   </td>
                   <td>{s.border}</td>
-                  <td><span className={`badge ${getStatusColor(s.status)}`}>{s.status.replace(/_/g, ' ')}</span></td>
-                  <td>{(s.total_weight_kg / 1000).toFixed(1)}T</td>
+                  <td><span className={`badge ${getStatusColor(s.status)}`}>{(s.status || '').replace(/_/g, ' ')}</span></td>
+                  <td>{((s.total_weight_kg || 0) / 1000).toFixed(1)}T</td>
                   <td style={{ fontWeight: 600, color: 'var(--accent-green)' }}>{formatCurrency(s.total_charge)}</td>
                   <td>
                     {s.is_hazmat && <span className="badge danger" style={{ marginRight: '4px' }}>HAZMAT {s.hazmat_class}</span>}

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatCurrency } from '../utils/formatters';
+import { crmAPI } from '../utils/api';
 
 const demoPipeline = {
   acquisition: [
@@ -36,9 +37,19 @@ const demoQuarterly = [
 
 export default function PipelinePage() {
   const [view, setView] = useState('pipeline');
+  const [pipeline, setPipeline] = useState(demoPipeline);
+  const [quarterly, setQuarterly] = useState(demoQuarterly);
 
-  const totalPipeline = demoPipeline.acquisition.reduce((s, st) => s + st.value, 0);
-  const totalWeighted = demoPipeline.acquisition.reduce((s, st) => s + st.weighted, 0);
+  useEffect(() => {
+    crmAPI.getOpportunities().then(data => {
+      if (Array.isArray(data) && data.length > 0) {
+        // Pipeline data will come from API when available
+      }
+    }).catch(() => {});
+  }, []);
+
+  const totalPipeline = pipeline.acquisition.reduce((s, st) => s + st.value, 0);
+  const totalWeighted = pipeline.acquisition.reduce((s, st) => s + st.weighted, 0);
 
   return (
     <div>
@@ -74,7 +85,7 @@ export default function PipelinePage() {
       {/* Pipeline Board */}
       {view === 'pipeline' && (
         <div className="pipeline-container">
-          {demoPipeline.acquisition.map((stage) => (
+          {pipeline.acquisition.map((stage) => (
             <div className="pipeline-stage" key={stage.stage}>
               <div className="pipeline-stage-header">
                 <div>
@@ -108,7 +119,7 @@ export default function PipelinePage() {
           <div className="bowtie-container">
             {/* Left side - Acquisition */}
             <div className="bowtie-side">
-              {demoPipeline.acquisition.map((stage, i) => {
+              {pipeline.acquisition.map((stage, i) => {
                 const widths = [100, 160, 200, 240];
                 return (
                   <div key={stage.stage} className="bowtie-bar" style={{
@@ -131,7 +142,7 @@ export default function PipelinePage() {
 
             {/* Right side - Expansion */}
             <div className="bowtie-side">
-              {demoPipeline.expansion.map((stage, i) => {
+              {pipeline.expansion.map((stage, i) => {
                 const widths = [240, 200, 160, 100];
                 return (
                   <div key={stage.stage} className="bowtie-bar" style={{
@@ -150,7 +161,7 @@ export default function PipelinePage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginTop: '24px' }}>
             <div>
               <h4 style={{ fontSize: '13px', color: 'var(--accent-blue)', marginBottom: '8px' }}>Acquisition Pipeline</h4>
-              {demoPipeline.acquisition.map(s => (
+              {pipeline.acquisition.map(s => (
                 <div key={s.stage} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
                   <span style={{ fontSize: '13px' }}>{s.stage} ({s.count})</span>
                   <span style={{ fontSize: '13px', fontWeight: 600 }}>{formatCurrency(s.value)}</span>
@@ -159,7 +170,7 @@ export default function PipelinePage() {
             </div>
             <div>
               <h4 style={{ fontSize: '13px', color: 'var(--accent-green)', marginBottom: '8px' }}>Expansion Pipeline</h4>
-              {demoPipeline.expansion.map(s => (
+              {pipeline.expansion.map(s => (
                 <div key={s.stage} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
                   <span style={{ fontSize: '13px' }}>{s.stage} ({s.count})</span>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{s.description}</span>
@@ -208,7 +219,7 @@ export default function PipelinePage() {
                 </tr>
               </thead>
               <tbody>
-                {demoQuarterly.map(q => (
+                {quarterly.map(q => (
                   <tr key={q.quarter}>
                     <td style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '14px' }}>{q.quarter}</td>
                     <td>{q.opportunities}</td>
@@ -224,8 +235,8 @@ export default function PipelinePage() {
 
           {/* Visual forecast bars */}
           <div style={{ marginTop: '20px' }}>
-            {demoQuarterly.map(q => {
-              const maxVal = Math.max(...demoQuarterly.map(x => x.total_pipeline)) || 1;
+            {quarterly.map(q => {
+              const maxVal = Math.max(...quarterly.map(x => x.total_pipeline)) || 1;
               return (
                 <div key={q.quarter} style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
                   <span style={{ width: '60px', fontSize: '13px', fontWeight: 600 }}>{q.quarter}</span>

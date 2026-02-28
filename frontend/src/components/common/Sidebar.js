@@ -88,14 +88,9 @@ const navSections = [
   },
 ];
 
-export default function Sidebar({ currentPath, onNavigate }) {
+export default function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
-
-  const handleNav = (path) => {
-    navigate(path);
-    onNavigate(path);
-  };
 
   return (
     <aside className="sidebar">
@@ -111,7 +106,7 @@ export default function Sidebar({ currentPath, onNavigate }) {
               <div
                 key={item.path}
                 className={`nav-item ${location.pathname === item.path ? 'active' : ''}`}
-                onClick={() => handleNav(item.path)}
+                onClick={() => navigate(item.path)}
               >
                 {icons[item.icon]}
                 {item.label}

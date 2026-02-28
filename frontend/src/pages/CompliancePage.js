@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatDate, getStatusColor } from '../utils/formatters';
+import { servicesAPI } from '../utils/api';
 
 const demoCertifications = [
   { entity_type: 'company', entity_name: 'LogiTrack Americas', certification_type: 'C-TPAT', country: 'US', status: 'active', expiry_date: '2026-06-15' },
@@ -39,7 +40,15 @@ const regulatoryFrameworks = [
 ];
 
 export default function CompliancePage() {
-  const expiringSoon = demoCertifications.filter(c => {
+  const [certifications, setCertifications] = useState(demoCertifications);
+
+  useEffect(() => {
+    servicesAPI.getCompliance().then(data => {
+      if (Array.isArray(data) && data.length > 0) setCertifications(data);
+    }).catch(() => {});
+  }, []);
+
+  const expiringSoon = certifications.filter(c => {
     const expiry = new Date(c.expiry_date);
     const daysUntil = (expiry - new Date()) / (1000 * 60 * 60 * 24);
     return daysUntil <= 60 && daysUntil > 0;
@@ -53,7 +62,7 @@ export default function CompliancePage() {
           <div className="stat-icon green">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </div>
-          <div className="stat-info"><h3>{demoCertifications.filter(c => c.status === 'active').length}</h3><p>Active Certifications</p></div>
+          <div className="stat-info"><h3>{certifications.filter(c => c.status === 'active').length}</h3><p>Active Certifications</p></div>
         </div>
         <div className="stat-card">
           <div className="stat-icon yellow">!</div>
@@ -106,7 +115,7 @@ export default function CompliancePage() {
               </tr>
             </thead>
             <tbody>
-              {demoCertifications.map((c, i) => {
+              {certifications.map((c, i) => {
                 const daysLeft = Math.ceil((new Date(c.expiry_date) - new Date()) / (1000 * 60 * 60 * 24));
                 return (
                   <tr key={i}>

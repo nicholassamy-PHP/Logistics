@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatCurrency, getStatusColor } from '../utils/formatters';
+import { financialAPI } from '../utils/api';
 
 const demoInvoices = [
   { id: 1, invoice_number: 'INV-2025-001', client: 'AutoParts MX', total: 12500, status: 'paid', issue_date: '2025-12-01', due_date: '2025-12-31', currency: 'USD' },
@@ -30,8 +31,37 @@ const demoFixedCosts = [
 export default function FinancialPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [showExpenseForm, setShowExpenseForm] = useState(false);
+  const [invoices, setInvoices] = useState(demoInvoices);
+  const [expenses, setExpenses] = useState(demoExpenses);
+  const [fixedCosts, setFixedCosts] = useState(demoFixedCosts);
+  const [expenseForm, setExpenseForm] = useState({ category: 'fuel', amount: '', currency: 'USD', vendor: '', description: '' });
 
-  const totalFixedMonthly = demoFixedCosts.reduce((sum, c) => sum + c.amount, 0);
+  useEffect(() => {
+    financialAPI.getInvoices().then(data => {
+      if (Array.isArray(data) && data.length > 0) setInvoices(data);
+    }).catch(() => {});
+    financialAPI.getExpenses().then(data => {
+      if (Array.isArray(data) && data.length > 0) setExpenses(data);
+    }).catch(() => {});
+    financialAPI.getFixedCosts().then(data => {
+      if (Array.isArray(data) && data.length > 0) setFixedCosts(data);
+    }).catch(() => {});
+  }, []);
+
+  const totalFixedMonthly = fixedCosts.reduce((sum, c) => sum + c.amount, 0);
+
+  const handleSaveExpense = async () => {
+    try {
+      const payload = { ...expenseForm };
+      if (payload.amount) payload.amount = parseFloat(payload.amount);
+      const newExpense = await financialAPI.createExpense(payload);
+      setExpenses(prev => [...prev, newExpense]);
+      setShowExpenseForm(false);
+      setExpenseForm({ category: 'fuel', amount: '', currency: 'USD', vendor: '', description: '' });
+    } catch (err) {
+      alert('Error creating expense: ' + err.message);
+    }
+  };
 
   return (
     <div>
@@ -126,7 +156,7 @@ export default function FinancialPage() {
                 <tr><th>Invoice #</th><th>Client</th><th>Amount</th><th>Status</th><th>Issued</th><th>Due</th></tr>
               </thead>
               <tbody>
-                {demoInvoices.map(inv => (
+                {invoices.map(inv => (
                   <tr key={inv.id}>
                     <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{inv.invoice_number}</td>
                     <td>{inv.client}</td>
@@ -151,12 +181,12 @@ export default function FinancialPage() {
           {showExpenseForm && (
             <div style={{ marginBottom: '16px', padding: '16px', background: 'var(--bg-hover)', borderRadius: 'var(--radius-md)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '12px' }}>
-                <div className="form-group"><label>Category</label><select className="form-select"><option>fuel</option><option>tolls</option><option>food</option><option>lodging</option><option>maintenance</option><option>customs</option><option>insurance</option><option>other</option></select></div>
-                <div className="form-group"><label>Amount (USD)</label><input className="form-input" type="number" /></div>
-                <div className="form-group"><label>Currency</label><select className="form-select"><option>USD</option><option>MXN</option><option>CAD</option></select></div>
-                <div className="form-group"><label>Vendor</label><input className="form-input" /></div>
+                <div className="form-group"><label>Category</label><select className="form-select" value={expenseForm.category} onChange={e => setExpenseForm({...expenseForm, category: e.target.value})}><option>fuel</option><option>tolls</option><option>food</option><option>lodging</option><option>maintenance</option><option>customs</option><option>insurance</option><option>other</option></select></div>
+                <div className="form-group"><label>Amount (USD)</label><input className="form-input" type="number" value={expenseForm.amount} onChange={e => setExpenseForm({...expenseForm, amount: e.target.value})} /></div>
+                <div className="form-group"><label>Currency</label><select className="form-select" value={expenseForm.currency} onChange={e => setExpenseForm({...expenseForm, currency: e.target.value})}><option>USD</option><option>MXN</option><option>CAD</option></select></div>
+                <div className="form-group"><label>Vendor</label><input className="form-input" value={expenseForm.vendor} onChange={e => setExpenseForm({...expenseForm, vendor: e.target.value})} /></div>
               </div>
-              <button className="btn btn-primary btn-sm" style={{ marginTop: '8px' }}>Save</button>
+              <button className="btn btn-primary btn-sm" style={{ marginTop: '8px' }} onClick={handleSaveExpense}>Save</button>
             </div>
           )}
           <div className="table-container">
@@ -165,7 +195,7 @@ export default function FinancialPage() {
                 <tr><th>Category</th><th>Description</th><th>Amount</th><th>Date</th><th>Vendor</th><th>Trip</th></tr>
               </thead>
               <tbody>
-                {demoExpenses.map(exp => (
+                {expenses.map(exp => (
                   <tr key={exp.id}>
                     <td><span className="badge info">{exp.category}</span></td>
                     <td>{exp.description}</td>
@@ -193,7 +223,7 @@ export default function FinancialPage() {
                 <tr><th>Name</th><th>Category</th><th>Amount</th><th>Frequency</th></tr>
               </thead>
               <tbody>
-                {demoFixedCosts.map((fc, i) => (
+                {fixedCosts.map((fc, i) => (
                   <tr key={i}>
                     <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{fc.name}</td>
                     <td><span className="badge neutral">{fc.category}</span></td>
