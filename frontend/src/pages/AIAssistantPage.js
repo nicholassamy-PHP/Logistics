@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { aiAPI } from '../utils/api';
 
 const initialMessages = [
   {
@@ -17,8 +18,8 @@ What would you like to know?`,
   },
 ];
 
-// Simulated AI responses
-function getResponse(message) {
+// Fallback responses when API is unavailable
+function getLocalResponse(message) {
   const msg = message.toLowerCase();
 
   if (msg.includes('fleet') || msg.includes('vehicle') || msg.includes('truck')) {
@@ -142,17 +143,29 @@ Try asking me a specific question!`,
 export default function AIAssistantPage() {
   const [messages, setMessages] = useState(initialMessages);
   const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSend = (text) => {
+  const handleSend = async (text) => {
     const message = text || input;
     if (!message.trim()) return;
 
     const userMsg = { role: 'user', content: message };
-    const response = getResponse(message);
-    const assistantMsg = { role: 'assistant', content: response.content, suggestions: response.suggestions };
-
-    setMessages(prev => [...prev, userMsg, assistantMsg]);
+    setMessages(prev => [...prev, userMsg]);
     setInput('');
+    setLoading(true);
+
+    try {
+      const data = await aiAPI.chat(message);
+      const assistantMsg = { role: 'assistant', content: data.response || data.content, suggestions: data.suggestions || [] };
+      setMessages(prev => [...prev, assistantMsg]);
+    } catch {
+      // Fallback to local responses
+      const response = getLocalResponse(message);
+      const assistantMsg = { role: 'assistant', content: response.content, suggestions: response.suggestions };
+      setMessages(prev => [...prev, assistantMsg]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -172,12 +185,17 @@ export default function AIAssistantPage() {
             {msg.content}
           </div>
         ))}
+        {loading && (
+          <div className="chat-message assistant" style={{ opacity: 0.6 }}>
+            Thinking...
+          </div>
+        )}
       </div>
 
       {lastSuggestions.length > 0 && (
         <div className="chat-suggestions">
           {lastSuggestions.map((s, i) => (
-            <button key={i} className="chat-suggestion" onClick={() => handleSend(s)}>
+            <button key={i} className="chat-suggestion" onClick={() => handleSend(s)} disabled={loading}>
               {s}
             </button>
           ))}
@@ -191,8 +209,9 @@ export default function AIAssistantPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
+          disabled={loading}
         />
-        <button className="btn btn-primary" onClick={() => handleSend()}>Send</button>
+        <button className="btn btn-primary" onClick={() => handleSend()} disabled={loading}>Send</button>
       </div>
     </div>
   );

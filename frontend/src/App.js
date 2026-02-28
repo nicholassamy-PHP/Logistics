@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import React from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from './components/common/Sidebar';
 import Header from './components/common/Header';
 import DashboardPage from './pages/DashboardPage';
@@ -27,13 +27,13 @@ const pageNames = {
 };
 
 export default function App() {
-  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+  const location = useLocation();
 
   return (
     <div className="app-layout">
-      <Sidebar currentPath={currentPath} onNavigate={setCurrentPath} />
+      <Sidebar currentPath={location.pathname} onNavigate={() => {}} />
       <div className="main-content">
-        <Header title={pageNames[currentPath] || 'LogiTrack Americas'} />
+        <Header title={pageNames[location.pathname] || 'LogiTrack Americas'} />
         <div className="page-content">
           <Routes>
             <Route path="/" element={<DashboardPage />} />

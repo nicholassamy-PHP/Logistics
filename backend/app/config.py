@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me-in-production-use-env-variable"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
+    CORS_ORIGINS: str = ""
     AI_PROVIDER: str = "openai"
     AI_API_KEY: str = ""
 

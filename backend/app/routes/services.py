@@ -215,9 +215,9 @@ def update_shipment_status(shipment_id: int, data: ShipmentStatusUpdate, db: Ses
     if not s:
         raise HTTPException(status_code=404, detail="Shipment not found")
     s.status = data.status
-    if data.current_lat:
+    if data.current_lat is not None:
         s.current_lat = data.current_lat
-    if data.current_lng:
+    if data.current_lng is not None:
         s.current_lng = data.current_lng
     if data.estimated_delivery:
         s.estimated_delivery = datetime.datetime.fromisoformat(data.estimated_delivery)

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatCurrency, formatDateTime, getStatusColor } from '../utils/formatters';
+import { fleetAPI } from '../utils/api';
 
 const demoTrips = [
   { id: 1, trip_number: 'TRP-2025-001', vehicle: 'TRK-002', driver: 'Miguel Torres', origin_name: 'Monterrey, NL', destination_name: 'Dallas, TX', status: 'in_transit', border_crossing_point: 'Laredo', scheduled_departure: '2025-12-18T06:00:00', scheduled_arrival: '2025-12-19T14:00:00', revenue: 4500, total_cost: 2800 },
@@ -9,11 +10,36 @@ const demoTrips = [
   { id: 5, trip_number: 'TRP-2025-005', vehicle: 'TRK-003', driver: 'Carlos Mendoza', origin_name: 'Hermosillo, SON', destination_name: 'Phoenix, AZ', status: 'delivered', border_crossing_point: 'Nogales', scheduled_departure: '2025-12-16T07:00:00', actual_arrival: '2025-12-17T15:30:00', revenue: 3800, total_cost: 2400 },
 ];
 
+function formatTrip(t) {
+  return {
+    id: t.id,
+    trip_number: t.trip_number,
+    vehicle: t.vehicle?.unit_number || t.vehicle || '-',
+    driver: t.driver ? `${t.driver.first_name} ${t.driver.last_name}` : (typeof t.driver === 'string' ? t.driver : '-'),
+    origin_name: t.origin_name,
+    destination_name: t.destination_name,
+    status: t.status,
+    border_crossing_point: t.border_crossing_point || '-',
+    scheduled_departure: t.scheduled_departure,
+    scheduled_arrival: t.scheduled_arrival,
+    actual_arrival: t.actual_arrival,
+    revenue: t.revenue || 0,
+    total_cost: t.total_cost || 0,
+  };
+}
+
 export default function TripsPage() {
+  const [trips, setTrips] = useState(demoTrips);
   const [filter, setFilter] = useState('all');
   const [expandedTrip, setExpandedTrip] = useState(null);
 
-  const filtered = filter === 'all' ? demoTrips : demoTrips.filter(t => t.status === filter);
+  useEffect(() => {
+    fleetAPI.getTrips().then(data => {
+      if (Array.isArray(data) && data.length > 0) setTrips(data.map(formatTrip));
+    }).catch(() => {});
+  }, []);
+
+  const filtered = filter === 'all' ? trips : trips.filter(t => t.status === filter);
 
   return (
     <div>
